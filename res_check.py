@@ -37,16 +37,17 @@ def frames_at(path, idx):
         return {}
     if not os.path.exists(path):
         raise FileNotFoundError(f"{path}: no video for this episode, cannot sample its frames")
-    want, last, out = set(idx), max(idx), {}
+    want, last, out, seen = set(idx), max(idx), {}, 0
     with av.open(path) as c:
         for i, f in enumerate(c.decode(video=0)):
+            seen = i + 1
             if i in want:
                 out[i] = torch.from_numpy(f.to_ndarray(format="rgb24")).permute(2, 0, 1).float() / 255
             if i >= last:
                 break
     missing = sorted(want - set(out))
     if missing:
-        raise ValueError(f"{path}: only {i + 1} frames decoded, missing frame(s) {missing[:5]} "
+        raise ValueError(f"{path}: only {seen} frames decoded, missing frame(s) {missing[:5]} "
                          f"that the parquet has rows for; the video is shorter than the episode")
     return out
 
